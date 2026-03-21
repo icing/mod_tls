@@ -522,6 +522,13 @@ static const rustls_certified_key *extract_client_hello_values(
                 "client supports signature scheme: %x", (int)n);
         }
     }
+    if (APLOGctrace4(c) && hello->named_groups.len > 0) {
+        for (i = 0; i < hello->named_groups.len; ++i) {
+            n = hello->named_groups.data[i];
+            ap_log_cerror(APLOG_MARK, APLOG_TRACE4, 0, c,
+                "client supports key exchange group: %x", (int)n);
+        }
+    }
     if ((len = rustls_slice_slice_bytes_len(hello->alpn)) > 0) {
         apr_array_header_t *alpn = apr_array_make(c->pool, 5, sizeof(const char*));
         const char *protocol;
