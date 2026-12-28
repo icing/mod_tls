@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import asyncio
+import hashlib
 import logging
 import os
 import ssl
@@ -44,6 +45,9 @@ async def on_async_conn(conn):
                 await conn.send(message)
         except ConnectionClosedOK:
             pass
+    elif pcomps[0] == "upload":
+        async for message in conn:
+            await conn.send(hashlib.sha256(message).digest())
     elif pcomps[0] == 'text':
         await conn.send('hello!')
     elif pcomps[0] == 'file':

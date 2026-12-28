@@ -1,3 +1,4 @@
+import hashlib
 import ssl
 from datetime import datetime, timedelta
 import inspect
@@ -214,3 +215,14 @@ class TestWebSockets:
         with connect(f"ws://localhost:{env.http_port}/wss/file/{fname}") as ws:
             response = self.ws_recv_bytes(ws)
             assert response == expected
+
+    def test_tls_18_07_wss_large_uploads(self, env, ws_server):
+        # Issue #15: five 430 KiB photos per second on one TLS connection.
+        with connect(f"wss://localhost:{env.https_port}/ws/upload/",
+                     ssl=self.ssl_ctx(env), compression=None) as ws:
+            start = time.monotonic()
+            for i in range(25):
+                payload = os.urandom(430 * 1024)
+                time.sleep(max(0, start + i * 0.2 - time.monotonic()))
+                ws.send(payload)
+                assert ws.recv(timeout=5) == hashlib.sha256(payload).digest(), i

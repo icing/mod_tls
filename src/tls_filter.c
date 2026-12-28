@@ -126,6 +126,12 @@ static apr_status_t fin_get_net_to_tls(
               passed += (apr_off_t)rlen;
               rr = rustls_connection_process_new_packets(fctx->cc->rustls_connection);
               if (rr != RUSTLS_RESULT_OK) goto cleanup;
+              /* Drain pending plaintext before feeding rustls more records.
+               * Unconsumed ciphertext stays in fin_tls_bb for the next read. */
+              if (fctx->cc->state == TLS_CONN_ST_TRAFFIC
+                  && !rustls_connection_wants_read(fctx->cc->rustls_connection)) {
+                  break;
+              }
             }
         }
         else if (d.len == 0) {
